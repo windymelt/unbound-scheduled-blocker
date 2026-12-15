@@ -1,0 +1,3 @@
+# view  曜日     時間帯        ドメイン(サブドメインも含む)
+night   daily    00:00-07:00  claude.ai api.anthropic.com
+night   mon-fri  09:00-12:00  youtube.com
