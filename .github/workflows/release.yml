@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  # 配布物の作り方を変える PR では、公開せずにビルドだけを確かめる
+  # Build without publishing when a PR changes how the release files are made
   pull_request:
     paths:
       - .github/**
@@ -45,7 +45,7 @@ jobs:
     strategy:
       matrix:
         include:
-          # 実行に必要な glibc の版はビルドした環境で決まるため、古い Ubuntu を使う
+          # Use an old Ubuntu because the build host determines the minimum glibc version at run time
           - { runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
           - { runner: macos-15, target: aarch64-apple-darwin }
     runs-on: ${{ matrix.runner }}

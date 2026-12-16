@@ -1,6 +1,6 @@
 import java.time.LocalDateTime
 class RuleTest extends munit.FunSuite:
-  // 2026-12-18 は金曜日
+  // 2026-12-18 is a Friday
   for (rule, at, want) <- List(
     ("v daily 00:00-07:00 a.com", "2026-12-18T00:00", true), ("v daily 00:00-07:00 a.com", "2026-12-18T06:59", true),
     ("v daily 00:00-07:00 a.com", "2026-12-18T07:00", false), ("v daily 00:00-07:00 a.com", "2026-12-18T23:59", false),

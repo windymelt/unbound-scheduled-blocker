@@ -1,4 +1,4 @@
 import java.time.LocalDateTime
 
-/** OS のタイムゾーンでの現在時刻。 */
+/** The current time in the OS time zone. */
 def currentLocalDateTime(): LocalDateTime = LocalDateTime.now()

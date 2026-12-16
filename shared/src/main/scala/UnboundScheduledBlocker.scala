@@ -3,7 +3,9 @@ import java.time.{DayOfWeek, LocalDateTime, LocalTime}
 import scala.jdk.CollectionConverters.*
 import scala.sys.process.*
 
-/** 1件の制限。時間帯は開始を含み、終了を含まない。日をまたぐ場合、曜日は開始した日で数える */
+/** A single restriction. The time range includes its start and excludes its end. A range that crosses midnight belongs to
+  * the day it starts on.
+  */
 case class Rule(view: String, days: Set[DayOfWeek], start: LocalTime, end: LocalTime, domains: Set[String]):
   def isActive(now: LocalDateTime): Boolean =
     val time  = now.toLocalTime
@@ -40,7 +42,7 @@ object Rule:
 def desired(rules: Seq[Rule], view: String, now: LocalDateTime): Set[String] =
   rules.filter(r => r.view == view && r.isActive(now)).flatMap(_.domains).toSet
 
-/** unbound-control の呼び出し。環境変数 UNBOUND_CONF で unbound.conf の場所を指定できる */
+/** Calls unbound-control. The environment variable UNBOUND_CONF sets the path of unbound.conf. */
 object Unbound:
   private val base = "unbound-control" +: sys.env.get("UNBOUND_CONF").toSeq.flatMap(Seq("-c", _))
 
