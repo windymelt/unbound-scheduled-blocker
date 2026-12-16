@@ -1,3 +1,5 @@
+timezone Asia/Tokyo
+
 # view  days     time range   domains (including subdomains)
 night   daily    00:00-07:00  claude.ai api.anthropic.com
 night   mon-fri  09:00-12:00  youtube.com

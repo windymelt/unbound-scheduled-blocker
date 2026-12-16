@@ -26,14 +26,18 @@ remote-control:
 
 ## Rules
 
-Copy `rules.conf.example` to `rules.conf` and edit it. Each line is one rule.
+Copy `rules.conf.example` to `rules.conf` and edit it. Set the time zone on one line, and write one rule on each of the other lines.
 
 ```
+timezone Asia/Tokyo
+
 # view  days     time range   domains (including subdomains)
 night   daily    00:00-07:00  claude.ai api.anthropic.com
 night   mon-fri  09:00-12:00  youtube.com
 ```
 
+- `timezone` is required. Times in the rules are local times in this time zone, whatever the time zone of the OS is
+- Write time zones as names in the IANA database, such as `Asia/Tokyo` or `UTC`
 - Write days as `daily`, `mon-fri`, or `sat,sun`
 - The start time is included and the end time is excluded
 - A range that crosses midnight, such as `fri 23:00-07:00`, belongs to the day it starts on
@@ -50,6 +54,8 @@ Download the file for your environment from [Releases](https://github.com/windym
 | FreeBSD 15 x86_64 | `-x86_64-unknown-freebsd15.tar.gz` | FreeBSD 15.2 or later |
 | macOS arm64 | `-aarch64-apple-darwin.tar.gz` | macOS 15 or later |
 | JVM | `.jar` | Java 17 or later |
+
+The executables read the time zone database of the OS in `/usr/share/zoneinfo`. If it is missing, install it, for example with the `tzdata` package.
 
 Extract the tar.gz and install the executable inside it.
 
@@ -75,7 +81,7 @@ xattr -d com.apple.quarantine unbound-scheduled-blocker
 `unbound-control` is required.
 
 ```sh
-# Show the domains restricted at the given time (does not change unbound)
+# Show the domains restricted at the given time in the time zone of rules.conf (does not change unbound)
 ./unbound-scheduled-blocker rules.conf 2026-12-18T00:30
 
 # Apply the rules for the current time to unbound

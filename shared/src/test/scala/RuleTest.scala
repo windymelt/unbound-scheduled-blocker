@@ -12,5 +12,5 @@ class RuleTest extends munit.FunSuite:
   for bad <- List("v daily 00:00-07:00", "v foo 00:00-07:00 a.com", "v daily 25:00-07:00 a.com", "v daily 07:00-07:00 a.com")
   do test(s"error: $bad")(interceptMessageContains(bad))
   def interceptMessageContains(bad: String) =
-    val e = intercept[IllegalArgumentException](Rule.parseAll(Seq("# c", bad)))
+    val e = intercept[IllegalArgumentException](Config.parse(Seq("timezone Asia/Tokyo", bad)))
     assert(e.getMessage.startsWith("line 2"), e.getMessage)

@@ -33,11 +33,29 @@ object Rule:
       Rule(view, days(d), s, e, domains.map(_.toLowerCase.stripSuffix(".")).toSet)
     case _ => throw IllegalArgumentException("expected: view days start-end domain...")
 
-  def parseAll(lines: Seq[String]): Seq[Rule] =
-    for (line, i) <- lines.zipWithIndex; body = line.takeWhile(_ != '#') if !body.isBlank
-    yield
-      try parse(body)
-      catch case e: Exception => throw IllegalArgumentException(s"line ${i + 1}: ${e.getMessage}", e)
+/** The contents of rules.conf. The rules are evaluated in the local time of the time zone. */
+case class Config(timezone: Timezone, rules: Seq[Rule])
+
+object Config:
+  /** Reads the lines of rules.conf. Throws IllegalArgumentException if a line is invalid or the time zone is not set
+    * exactly once.
+    */
+  def parse(lines: Seq[String]): Config =
+    val entries = for (line, i) <- lines.zipWithIndex; body = line.takeWhile(_ != '#').trim if !body.isEmpty
+    yield i + 1 -> atLine(i + 1)(entry(body))
+    val rules = entries.collect { case (_, rule: Rule) => rule }
+    entries.collect { case (n, timezone: Timezone) => n -> timezone } match
+      case Seq((_, timezone)) => Config(timezone, rules)
+      case Seq()              => throw IllegalArgumentException("timezone is required, e.g. \"timezone Asia/Tokyo\"")
+      case Seq(_, (n, _), _*) => atLine(n)(throw IllegalArgumentException("timezone is already set"))
+
+  private def entry(body: String): Timezone | Rule = body.split("\\s+").toList match
+    case "timezone" :: name :: Nil => Timezone(name)
+    case _                         => Rule.parse(body)
+
+  private def atLine[A](n: Int)(body: => A): A =
+    try body
+    catch case e: Exception => throw IllegalArgumentException(s"line $n: ${e.getMessage}", e)
 
 def desired(rules: Seq[Rule], view: String, now: LocalDateTime): Set[String] =
   rules.filter(r => r.view == view && r.isActive(now)).flatMap(_.domains).toSet
@@ -56,8 +74,8 @@ object Unbound:
 
 @main def unboundScheduledBlocker(config: String, at: String*): Unit =
   try
-    val rules = Rule.parseAll(Files.readAllLines(Path.of(config)).asScala.toSeq)
-    val now   = at.headOption.fold(currentLocalDateTime())(LocalDateTime.parse(_))
+    val Config(timezone, rules) = Config.parse(Files.readAllLines(Path.of(config)).asScala.toSeq)
+    val now                     = at.headOption.fold(timezone.now())(LocalDateTime.parse(_))
     for view <- rules.map(_.view).distinct do
       val want = desired(rules, view, now)
       if at.nonEmpty then println(s"$view: ${if want.isEmpty then "(none)" else want.toSeq.sorted.mkString(" ")}")
