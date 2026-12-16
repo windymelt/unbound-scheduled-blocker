@@ -26,14 +26,18 @@ remote-control:
 
 ## ルール
 
-`rules.conf.example` を `rules.conf` にコピーして書き換えます。1 行が 1 件のルールです。
+`rules.conf.example` を `rules.conf` にコピーして書き換えます。タイムゾーンを 1 行で指定し、ほかの行にルールを 1 件ずつ書きます。
 
 ```
+timezone Asia/Tokyo
+
 # view  曜日     時間帯        ドメイン(サブドメインも含む)
 night   daily    00:00-07:00  claude.ai api.anthropic.com
 night   mon-fri  09:00-12:00  youtube.com
 ```
 
+- `timezone` は必須です。ルールの時刻は、OS のタイムゾーンに関係なく、ここで指定したタイムゾーンの時刻として扱います
+- タイムゾーンは `Asia/Tokyo` や `UTC` のように、IANA のデータベースにある名前で書きます
 - 曜日は `daily`、`mon-fri`、`sat,sun` のように書きます
 - 開始時刻は含み、終了時刻は含みません
 - `fri 23:00-07:00` のように日をまたぐ場合、曜日は開始した日で数えます
@@ -50,6 +54,8 @@ night   mon-fri  09:00-12:00  youtube.com
 | FreeBSD 15 x86_64 | `-x86_64-unknown-freebsd15.tar.gz` | FreeBSD 15.2 以降 |
 | macOS arm64 | `-aarch64-apple-darwin.tar.gz` | macOS 15 以降 |
 | JVM | `.jar` | Java 17 以降 |
+
+実行ファイルは、OS の `/usr/share/zoneinfo` にあるタイムゾーン情報を使います。ない場合は、`tzdata` などのパッケージで入れてください。
 
 tar.gz は展開して、中の実行ファイルを置きます。
 
@@ -75,7 +81,7 @@ xattr -d com.apple.quarantine unbound-scheduled-blocker
 `unbound-control` が必要です。
 
 ```sh
-# 指定した日時に制限されるドメインを表示する(unbound は変更しない)
+# rules.conf のタイムゾーンで、指定した日時に制限されるドメインを表示する(unbound は変更しない)
 ./unbound-scheduled-blocker rules.conf 2026-12-18T00:30
 
 # 現在の時刻に合わせて unbound に反映する
