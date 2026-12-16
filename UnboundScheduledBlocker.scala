@@ -1,4 +1,7 @@
 //> using scala 3.lts
+//> using platforms native jvm
+//> using nativeVersion 0.5.13
+//> using dep io.github.cquiroz::scala-java-time::2.11.0
 
 import java.nio.file.{Files, Path}
 import java.time.{DayOfWeek, LocalDateTime, LocalTime}
@@ -57,7 +60,7 @@ object Unbound:
 @main def unboundScheduledBlocker(config: String, at: String*): Unit =
   try
     val rules = Rule.parseAll(Files.readAllLines(Path.of(config)).asScala.toSeq)
-    val now   = at.headOption.fold(LocalDateTime.now())(LocalDateTime.parse(_))
+    val now   = at.headOption.fold(currentLocalDateTime())(LocalDateTime.parse(_))
     for view <- rules.map(_.view).distinct do
       val want = desired(rules, view, now)
       if at.nonEmpty then println(s"$view: ${if want.isEmpty then "(none)" else want.toSeq.sorted.mkString(" ")}")

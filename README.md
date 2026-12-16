@@ -37,25 +37,38 @@ night   mon-fri  09:00-12:00  youtube.com
 - `fri 23:00-07:00` のように日をまたぐ場合、曜日は開始した日で数えます
 - `#` から行末まではコメントです
 
-## 使い方
+## ビルド
 
-Java 17 以降と `unbound-control` が必要です。
+Scala Native で実行ファイルを作ります。ビルドには [scala-cli](https://scala-cli.virtuslab.org/) と Clang が必要です。
+できた実行ファイルの動作に Java は要りません。
 
 ```sh
-scala-cli package --power --assembly UnboundScheduledBlocker.scala -o unbound-scheduled-blocker.jar
+scala-cli package --power --native-mode release-fast . -o unbound-scheduled-blocker
+```
 
+Scala Native を使えない環境では、JVM 版(jar)も作れます。実行には Java 17 以降が必要です。
+
+```sh
+scala-cli package --power --platform jvm --assembly . -o unbound-scheduled-blocker.jar
+```
+
+## 使い方
+
+`unbound-control` が必要です。
+
+```sh
 # 指定した日時に制限されるドメインを表示する(unbound は変更しない)
-java -jar unbound-scheduled-blocker.jar rules.conf 2026-12-18T00:30
+./unbound-scheduled-blocker rules.conf 2026-12-18T00:30
 
 # 現在の時刻に合わせて unbound に反映する
-java -jar unbound-scheduled-blocker.jar rules.conf
+./unbound-scheduled-blocker rules.conf
 ```
 
 root の crontab の例です。
 
 ```
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-*/5 * * * * java -jar /usr/local/lib/unbound-scheduled-blocker.jar /usr/local/etc/rules.conf
+*/5 * * * * /usr/local/sbin/unbound-scheduled-blocker /usr/local/etc/rules.conf
 ```
 
 `unbound.conf` が既定の場所にないときは、環境変数 `UNBOUND_CONF` でパスを指定します。
@@ -69,7 +82,8 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ## テスト
 
 ```sh
-scala-cli test .
+scala-cli test --power --platform native .
+scala-cli test --power --platform jvm .
 ```
 
 ## ライセンス
