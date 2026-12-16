@@ -1,14 +1,16 @@
 # unbound-scheduled-blocker
 
-決めた曜日と時間帯だけ、指定したドメインを unbound で「存在しない」(NXDOMAIN)と答えさせるツールです。
-unbound の view を使い、対象の端末だけを制限します。
+[日本語](README.ja.md)
 
-cron などから定期的に実行します。実行のたびに unbound の現在の状態を調べ、ルールとの差分だけを反映します。
-unbound の再読み込みで制限が消えても、次の実行で元に戻ります。
+A tool that makes unbound answer "does not exist" (NXDOMAIN) for the domains you choose, only on the days and at the times you choose.
+It uses unbound views, so only the devices you select are restricted.
 
-## unbound の設定
+Run it periodically, for example from cron. Each run reads the current state of unbound and applies only the differences from your rules.
+If reloading unbound clears the restrictions, the next run restores them.
 
-対象の端末の IP アドレスを view に割り当てます。
+## Configuring unbound
+
+Assign the IP addresses of the devices to a view.
 
 ```
 server:
@@ -22,110 +24,110 @@ remote-control:
   control-enable: yes
 ```
 
-## ルール
+## Rules
 
-`rules.conf.example` を `rules.conf` にコピーして書き換えます。1 行が 1 件のルールです。
+Copy `rules.conf.example` to `rules.conf` and edit it. Each line is one rule.
 
 ```
-# view  曜日     時間帯        ドメイン(サブドメインも含む)
+# view  days     time range   domains (including subdomains)
 night   daily    00:00-07:00  claude.ai api.anthropic.com
 night   mon-fri  09:00-12:00  youtube.com
 ```
 
-- 曜日は `daily`、`mon-fri`、`sat,sun` のように書きます
-- 開始時刻は含み、終了時刻は含みません
-- `fri 23:00-07:00` のように日をまたぐ場合、曜日は開始した日で数えます
-- `#` から行末まではコメントです
+- Write days as `daily`, `mon-fri`, or `sat,sun`
+- The start time is included and the end time is excluded
+- A range that crosses midnight, such as `fri 23:00-07:00`, belongs to the day it starts on
+- Everything from `#` to the end of the line is a comment
 
-## インストール
+## Installation
 
-[Releases](https://github.com/windymelt/unbound-scheduled-blocker/releases) から、使う環境のファイルをダウンロードします。
+Download the file for your environment from [Releases](https://github.com/windymelt/unbound-scheduled-blocker/releases).
 
-| 環境 | ファイル名の末尾 | 動作条件 |
+| Environment | File name ends with | Requirements |
 |---|---|---|
-| Linux x86_64 | `-x86_64-unknown-linux-gnu.tar.gz` | glibc 2.35 以降 (Ubuntu 22.04、Debian 12 など) |
-| FreeBSD 14 x86_64 | `-x86_64-unknown-freebsd14.tar.gz` | FreeBSD 14.5 以降 |
-| FreeBSD 15 x86_64 | `-x86_64-unknown-freebsd15.tar.gz` | FreeBSD 15.2 以降 |
-| macOS arm64 | `-aarch64-apple-darwin.tar.gz` | macOS 15 以降 |
-| JVM | `.jar` | Java 17 以降 |
+| Linux x86_64 | `-x86_64-unknown-linux-gnu.tar.gz` | glibc 2.35 or later (Ubuntu 22.04, Debian 12, etc.) |
+| FreeBSD 14 x86_64 | `-x86_64-unknown-freebsd14.tar.gz` | FreeBSD 14.5 or later |
+| FreeBSD 15 x86_64 | `-x86_64-unknown-freebsd15.tar.gz` | FreeBSD 15.2 or later |
+| macOS arm64 | `-aarch64-apple-darwin.tar.gz` | macOS 15 or later |
+| JVM | `.jar` | Java 17 or later |
 
-tar.gz は展開して、中の実行ファイルを置きます。
+Extract the tar.gz and install the executable inside it.
 
 ```sh
 tar -xzf unbound-scheduled-blocker-*.tar.gz
 sudo install -m 755 unbound-scheduled-blocker-*/unbound-scheduled-blocker /usr/local/sbin/
 ```
 
-JAR は `java -jar` で起動します。引数は実行ファイルと同じです。
+Start the JAR with `java -jar`. It takes the same arguments as the executable.
 
 ```sh
 java -jar unbound-scheduled-blocker-0.1.0.jar rules.conf
 ```
 
-macOS 版は署名していません。起動を拒否されたときは、実行ファイルのあるディレクトリで次を実行します。
+The macOS executable is not signed. If macOS refuses to start it, run this in the directory that contains it.
 
 ```sh
 xattr -d com.apple.quarantine unbound-scheduled-blocker
 ```
 
-## 使い方
+## Usage
 
-`unbound-control` が必要です。
+`unbound-control` is required.
 
 ```sh
-# 指定した日時に制限されるドメインを表示する(unbound は変更しない)
+# Show the domains restricted at the given time (does not change unbound)
 ./unbound-scheduled-blocker rules.conf 2026-12-18T00:30
 
-# 現在の時刻に合わせて unbound に反映する
+# Apply the rules for the current time to unbound
 ./unbound-scheduled-blocker rules.conf
 ```
 
-root の crontab の例です。
+An example crontab for root:
 
 ```
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 */5 * * * * /usr/local/sbin/unbound-scheduled-blocker /usr/local/etc/rules.conf
 ```
 
-`unbound.conf` が既定の場所にないときは、環境変数 `UNBOUND_CONF` でパスを指定します。
+If `unbound.conf` is not in the default location, set its path in the environment variable `UNBOUND_CONF`.
 
-## 注意
+## Notes
 
-- `rules.conf` に書いた view は、このツール専用にしてください。ルールにない `always_nxdomain` のゾーンは削除します
-- ある view のルールをすべて消すと、その view は処理の対象から外れます。制限中に消した場合は、unbound を再読み込みしてください
-- IPv6 での問い合わせ、ブラウザの DoH、モバイル回線は、上の設定だけでは制限できません
+- Use the views named in `rules.conf` only for this tool. It removes `always_nxdomain` zones that are not in the rules
+- If you delete every rule for a view, the tool stops managing that view. If you do so while a restriction is active, reload unbound
+- The configuration above does not restrict queries over IPv6, DoH in browsers, or mobile networks
 
-## ビルド
+## Building
 
-JDK 17 以降と sbt が必要です。実行ファイルを作るには Clang も必要です。
+You need JDK 17 or later and sbt. Building the executable also requires Clang.
 
 ```sh
-# 実行ファイル: native/target/scala-3.9.0/unbound-scheduled-blocker
+# Executable: native/target/scala-3.9.0/unbound-scheduled-blocker
 sbt blockerNative/nativeLinkReleaseFast
 
 # JAR: jvm/target/scala-3.9.0/unbound-scheduled-blocker.jar
 sbt blockerJVM/assembly
 ```
 
-FreeBSD では、Clang は OS に含まれています。JDK と sbt は `pkg install openjdk17 sbt` で入ります。
+FreeBSD includes Clang. Install the JDK and sbt with `pkg install openjdk17 sbt`.
 
-## テスト
+## Testing
 
 ```sh
 sbt test
 ```
 
-## リリース
+## Releasing
 
-`main` で `v` から始まるタグを作って push します。
+Create a tag that starts with `v` on `main` and push it.
 
 ```sh
-git tag v0.1.0
+git tag -s v0.1.0 -m "v0.1.0"
 git push origin v0.1.0
 ```
 
-GitHub Actions がテストとビルドをすべて終えると、GitHub Releases に公開されます。1 つでも失敗すると公開されません。
+GitHub Actions publishes to GitHub Releases after all tests and builds succeed. If any of them fails, nothing is published.
 
-## ライセンス
+## License
 
-BSD 3-Clause License です。詳しくは [LICENSE](LICENSE) を参照してください。
+BSD 3-Clause License. See [LICENSE](LICENSE) for details.

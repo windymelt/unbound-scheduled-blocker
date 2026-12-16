@@ -1,6 +1,6 @@
 #!/bin/sh
-# 実行中の OS 向けの実行ファイルをテスト・ビルドし、配布用の tar.gz を dist/ に作る。
-# 使い方: VERSION=v0.1.0 .github/package-native.sh x86_64-unknown-linux-gnu
+# Tests and builds the executable for the current OS, and packs it into a tar.gz under dist/.
+# Usage: VERSION=v0.1.0 .github/package-native.sh x86_64-unknown-linux-gnu
 set -eu
 
 name="unbound-scheduled-blocker-${VERSION#v}-$1"
@@ -14,6 +14,6 @@ actual=$("dist/$name/unbound-scheduled-blocker" rules.conf.example 2026-12-18T00
 echo "$actual"
 [ "$actual" = "night: api.anthropic.com claude.ai" ]
 
-# macOS の tar が拡張属性を ._ で始まるファイルとして含めるのを防ぐ
+# Keep macOS tar from adding extended attributes as files whose names start with ._
 COPYFILE_DISABLE=1 tar -czf "dist/$name.tar.gz" -C dist "$name"
 rm -r "dist/$name"
