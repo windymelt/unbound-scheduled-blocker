@@ -86,6 +86,9 @@ xattr -d com.apple.quarantine unbound-scheduled-blocker
 
 # Apply the rules for the current time to unbound
 ./unbound-scheduled-blocker rules.conf
+
+# Show the version
+./unbound-scheduled-blocker --version
 ```
 
 An example crontab for root:

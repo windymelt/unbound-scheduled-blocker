@@ -13,6 +13,7 @@ cp native/target/scala-*/unbound-scheduled-blocker README.md LICENSE rules.conf.
 actual=$("dist/$name/unbound-scheduled-blocker" rules.conf.example 2026-12-18T00:30)
 echo "$actual"
 [ "$actual" = "night: api.anthropic.com claude.ai" ]
+[ "$("dist/$name/unbound-scheduled-blocker" --version)" = "unbound-scheduled-blocker ${VERSION#v}" ]
 
 # Keep macOS tar from adding extended attributes as files whose names start with ._
 COPYFILE_DISABLE=1 tar -czf "dist/$name.tar.gz" -C dist "$name"

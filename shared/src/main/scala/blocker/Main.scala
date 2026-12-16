@@ -1,20 +1,29 @@
 package blocker
 
+import blocker.cli.{Command, CommandLine}
 import blocker.config.Config
 import blocker.unbound.Unbound
 import java.nio.file.{Files, Path}
-import java.time.LocalDateTime
 import scala.jdk.CollectionConverters.*
 
-@main def unboundScheduledBlocker(config: String, at: String*): Unit =
+@main def unboundScheduledBlocker(args: String*): Unit =
   try
-    val rules = Config.parse(Files.readAllLines(Path.of(config)).asScala.toSeq)
-    at.headOption.map(LocalDateTime.parse(_)) match
-      case Some(time) =>
-        for (view, domains) <- rules.blockedAt(time) do
-          println(s"$view: ${if domains.isEmpty then "(none)" else domains.toSeq.sorted.mkString(" ")}")
+    CommandLine.parse(args) match
+      case Some(command) => run(command)
       case None =>
-        for (view, domains) <- rules.blockedAt(rules.now()) do Unbound.setBlocked(view, domains)(println)
+        System.err.println(CommandLine.usage)
+        sys.exit(1)
   catch case e: Exception =>
-    System.err.println(s"unbound-scheduled-blocker: ${e.getMessage}")
+    System.err.println(s"${BuildInfo.name}: ${e.getMessage}")
     sys.exit(1)
+
+private def run(command: Command): Unit = command match
+  case Command.Version => println(s"${BuildInfo.name} ${BuildInfo.version}")
+  case Command.Preview(rulesFile, at) =>
+    for (view, domains) <- readConfig(rulesFile).blockedAt(at) do
+      println(s"$view: ${if domains.isEmpty then "(none)" else domains.toSeq.sorted.mkString(" ")}")
+  case Command.Apply(rulesFile) =>
+    val config = readConfig(rulesFile)
+    for (view, domains) <- config.blockedAt(config.now()) do Unbound.setBlocked(view, domains)(println)
+
+private def readConfig(file: String): Config = Config.parse(Files.readAllLines(Path.of(file)).asScala.toSeq)
