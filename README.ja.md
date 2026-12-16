@@ -86,6 +86,9 @@ xattr -d com.apple.quarantine unbound-scheduled-blocker
 
 # 現在の時刻に合わせて unbound に反映する
 ./unbound-scheduled-blocker rules.conf
+
+# バージョンを表示する
+./unbound-scheduled-blocker --version
 ```
 
 root の crontab の例です。

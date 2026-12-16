@@ -51,6 +51,7 @@ jobs:
           actual=$(java -jar "$jar" rules.conf.example 2026-12-18T00:30)
           echo "$actual"
           [ "$actual" = "night: api.anthropic.com claude.ai" ]
+          [ "$(java -jar "$jar" --version)" = "unbound-scheduled-blocker ${VERSION#v}" ]
       - uses: actions/upload-artifact@v7
         with:
           name: jvm
