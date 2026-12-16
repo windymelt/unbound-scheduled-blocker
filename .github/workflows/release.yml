@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  # 配布物の作り方を変える PR では、公開せずにビルドだけを確かめる
+  pull_request:
+    paths:
+      - .github/**
+      - build.sbt
+      - project/**
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0-dev' }}
+
+jobs:
+  jvm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: sbt/setup-sbt@v1
+      - run: |
+          sbt -batch blockerJVM/test blockerJVM/assembly
+          jar="dist/unbound-scheduled-blocker-${VERSION#v}.jar"
+          mkdir dist
+          cp jvm/target/scala-*/unbound-scheduled-blocker.jar "$jar"
+          actual=$(java -jar "$jar" rules.conf.example 2026-12-18T00:30)
+          echo "$actual"
+          [ "$actual" = "night: api.anthropic.com claude.ai" ]
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jvm
+          path: dist/*
+          if-no-files-found: error
+
+  native:
+    strategy:
+      matrix:
+        include:
+          # 実行に必要な glibc の版はビルドした環境で決まるため、古い Ubuntu を使う
+          - { runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+          - { runner: macos-15, target: aarch64-apple-darwin }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: sbt/setup-sbt@v1
+      - run: .github/package-native.sh ${{ matrix.target }}
+      - name: Run on Debian 12
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: |
+          docker run --rm -v "$PWD:/work:ro" debian:12 sh -euc '
+            tar -xzf /work/dist/*.tar.gz -C /tmp
+            cd /tmp/unbound-scheduled-blocker-*
+            ./unbound-scheduled-blocker rules.conf.example 2026-12-18T00:30'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  freebsd:
+    strategy:
+      matrix:
+        include:
+          - { release: "14.5", target: x86_64-unknown-freebsd14 }
+          - { release: "15.2", target: x86_64-unknown-freebsd15 }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
+        with:
+          release: ${{ matrix.release }}
+          envs: VERSION
+          prepare: pkg install -y openjdk17 sbt
+          run: |
+            export JAVA_HOME=/usr/local/openjdk17
+            .github/package-native.sh ${{ matrix.target }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [jvm, native, freebsd]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}
