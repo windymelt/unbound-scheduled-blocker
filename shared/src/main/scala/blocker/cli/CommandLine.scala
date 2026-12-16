@@ -1,4 +1,4 @@
-package blocker
+package blocker.cli
 
 import java.time.LocalDateTime
 

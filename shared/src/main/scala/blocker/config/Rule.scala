@@ -1,18 +1,18 @@
-package blocker
+package blocker.config
 
 import java.time.{DayOfWeek, LocalDateTime, LocalTime}
 
 /** A single restriction. The time range includes its start and excludes its end. A range that crosses midnight belongs to
   * the day it starts on.
   */
-case class Rule(view: String, days: Set[DayOfWeek], start: LocalTime, end: LocalTime, domains: Set[String]):
+private[config] case class Rule(view: String, days: Set[DayOfWeek], start: LocalTime, end: LocalTime, domains: Set[String]):
   def isActive(now: LocalDateTime): Boolean =
     val time  = now.toLocalTime
     val today = days(now.getDayOfWeek)
     if start.isBefore(end) then today && !time.isBefore(start) && time.isBefore(end)
     else (today && !time.isBefore(start)) || (days(now.getDayOfWeek.minus(1)) && time.isBefore(end))
 
-object Rule:
+private[config] object Rule:
   private val names = DayOfWeek.values.map(d => d.name.take(3).toLowerCase -> d).toMap
 
   private def day(s: String): DayOfWeek = names.getOrElse(s, throw IllegalArgumentException(s"invalid day: $s"))

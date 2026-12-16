@@ -1,5 +1,8 @@
 package blocker
 
+import blocker.cli.{Command, CommandLine}
+import blocker.config.Config
+import blocker.unbound.Unbound
 import java.nio.file.{Files, Path}
 import scala.jdk.CollectionConverters.*
 
@@ -21,6 +24,6 @@ private def run(command: Command): Unit = command match
       println(s"$view: ${if domains.isEmpty then "(none)" else domains.toSeq.sorted.mkString(" ")}")
   case Command.Apply(rulesFile) =>
     val config = readConfig(rulesFile)
-    for (view, domains) <- config.blockedAt(config.timezone.now()) do Unbound.setBlocked(view, domains)(println)
+    for (view, domains) <- config.blockedAt(config.now()) do Unbound.setBlocked(view, domains)(println)
 
 private def readConfig(file: String): Config = Config.parse(Files.readAllLines(Path.of(file)).asScala.toSeq)
