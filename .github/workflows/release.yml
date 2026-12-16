@@ -2,6 +2,8 @@ name: Release
 
 on:
   push:
+    # Runs on main save the caches that runs on tags restore. Tags cannot read caches saved by PRs or other tags
+    branches: [main]
     tags: ["v*"]
   # Build without publishing when a PR changes the release files or how they are made
   pull_request:
@@ -19,6 +21,11 @@ permissions:
 
 env:
   VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0-dev' }}
+  # Keep everything sbt downloads in one directory, so that a cached build needs no network access
+  COURSIER_CACHE: ${{ github.workspace }}/.cache/coursier
+  SBT_OPTS: >-
+    -Dsbt.boot.directory=${{ github.workspace }}/.cache/sbt-boot
+    -Dsbt.global.base=${{ github.workspace }}/.cache/sbt-global
 
 jobs:
   jvm:
@@ -31,6 +38,11 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: sbt/setup-sbt@v1
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: sbt-jvm-${{ hashFiles('build.sbt', 'project/*.sbt', 'project/build.properties') }}
+          restore-keys: sbt-jvm-
       - run: |
           sbt -batch blockerJVM/test blockerJVM/assembly
           jar="dist/unbound-scheduled-blocker-${VERSION#v}.jar"
@@ -61,6 +73,11 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: sbt/setup-sbt@v1
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: sbt-${{ matrix.target }}-${{ hashFiles('build.sbt', 'project/*.sbt', 'project/build.properties') }}
+          restore-keys: sbt-${{ matrix.target }}-
       - run: .github/package-native.sh ${{ matrix.target }}
       - name: Run on Debian 12
         if: matrix.target == 'x86_64-unknown-linux-gnu'
@@ -85,10 +102,15 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: sbt-${{ matrix.target }}-${{ hashFiles('build.sbt', 'project/*.sbt', 'project/build.properties') }}
+          restore-keys: sbt-${{ matrix.target }}-
       - uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           release: ${{ matrix.release }}
-          envs: VERSION
+          envs: VERSION COURSIER_CACHE SBT_OPTS
           prepare: pkg install -y openjdk17 sbt
           run: |
             export JAVA_HOME=/usr/local/openjdk17
