@@ -1,15 +1,21 @@
+package blocker.config
+
+import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
 class ConfigTest extends munit.FunSuite:
   private val rule = "v daily 00:00-07:00 a.com"
+  private val at   = LocalDateTime.of(2026, 12, 18, 0, 0)
 
   private def error(lines: String*): String = intercept[IllegalArgumentException](Config.parse(lines)).getMessage
 
   test("reads the timezone and the rules in any order"):
-    assertEquals(Config.parse(Seq("# comment", rule, "", "timezone Asia/Tokyo # comment")).rules, Seq(Rule.parse(rule)))
+    val config = Config.parse(Seq("# comment", rule, "", "timezone Asia/Tokyo # comment"))
+    assertEquals(config.blockedAt(at), Seq("v" -> Set("a.com")))
 
   test("accepts a view named timezone"):
-    assertEquals(Config.parse(Seq("timezone UTC", "timezone daily 00:00-07:00 a.com")).rules.map(_.view), Seq("timezone"))
+    val config = Config.parse(Seq("timezone UTC", "timezone daily 00:00-07:00 a.com"))
+    assertEquals(config.blockedAt(at), Seq("timezone" -> Set("a.com")))
 
   test("rejects a file without a timezone"):
     assertEquals(error(rule), "timezone is required, e.g. \"timezone Asia/Tokyo\"")
@@ -24,6 +30,6 @@ class ConfigTest extends munit.FunSuite:
       assert(message.startsWith(s"line 2: unknown timezone: $name"), message)
 
   test("returns the current time in the timezone"):
-    val utc   = Timezone("UTC").now()
-    val tokyo = Timezone("Asia/Tokyo").now()
+    val utc   = Config.parse(Seq("timezone UTC")).now()
+    val tokyo = Config.parse(Seq("timezone Asia/Tokyo")).now()
     assert(Set(0L, 1L)(ChronoUnit.MINUTES.between(utc.plusHours(9), tokyo)), s"$utc $tokyo")
