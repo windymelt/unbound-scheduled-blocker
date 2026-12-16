@@ -1,4 +1,4 @@
-package blocker
+package blocker.unbound
 
 import scala.sys.process.*
 

@@ -1,13 +1,16 @@
-package blocker
+package blocker.config
 
 import java.time.LocalDateTime
 
 /** The contents of rules.conf. The rules are evaluated in the local time of the time zone. */
-case class Config(timezone: Timezone, rules: Seq[Rule]):
+final class Config private (timezone: Timezone, rules: Seq[Rule]):
+  /** Returns the current local time in the time zone, regardless of the OS settings. */
+  def now(): LocalDateTime = timezone.now()
+
   /** Returns every view in the rules with the domains to block in it at the given local time. */
-  def blockedAt(now: LocalDateTime): Seq[(String, Set[String])] =
+  def blockedAt(time: LocalDateTime): Seq[(String, Set[String])] =
     rules.map(_.view).distinct.map: view =>
-      view -> rules.filter(r => r.view == view && r.isActive(now)).flatMap(_.domains).toSet
+      view -> rules.filter(r => r.view == view && r.isActive(time)).flatMap(_.domains).toSet
 
 object Config:
   /** Reads the lines of rules.conf. Throws IllegalArgumentException if a line is invalid or the time zone is not set
@@ -18,7 +21,7 @@ object Config:
     yield i + 1 -> atLine(i + 1)(entry(body))
     val rules = entries.collect { case (_, rule: Rule) => rule }
     entries.collect { case (n, timezone: Timezone) => n -> timezone } match
-      case Seq((_, timezone)) => Config(timezone, rules)
+      case Seq((_, timezone)) => new Config(timezone, rules)
       case Seq()              => throw IllegalArgumentException("timezone is required, e.g. \"timezone Asia/Tokyo\"")
       case Seq(_, (n, _), _*) => atLine(n)(throw IllegalArgumentException("timezone is already set"))
 

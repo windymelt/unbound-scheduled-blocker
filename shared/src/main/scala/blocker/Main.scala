@@ -1,5 +1,7 @@
 package blocker
 
+import blocker.config.Config
+import blocker.unbound.Unbound
 import java.nio.file.{Files, Path}
 import java.time.LocalDateTime
 import scala.jdk.CollectionConverters.*
@@ -12,7 +14,7 @@ import scala.jdk.CollectionConverters.*
         for (view, domains) <- rules.blockedAt(time) do
           println(s"$view: ${if domains.isEmpty then "(none)" else domains.toSeq.sorted.mkString(" ")}")
       case None =>
-        for (view, domains) <- rules.blockedAt(rules.timezone.now()) do Unbound.setBlocked(view, domains)(println)
+        for (view, domains) <- rules.blockedAt(rules.now()) do Unbound.setBlocked(view, domains)(println)
   catch case e: Exception =>
     System.err.println(s"unbound-scheduled-blocker: ${e.getMessage}")
     sys.exit(1)
