@@ -59,6 +59,7 @@ jobs:
 
   native:
     strategy:
+      fail-fast: false
       matrix:
         include:
           # Use an old Ubuntu because the build host determines the minimum glibc version at run time
@@ -94,6 +95,7 @@ jobs:
 
   freebsd:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { release: "14.5", target: x86_64-unknown-freebsd14 }
@@ -107,6 +109,9 @@ jobs:
           path: .cache
           key: sbt-${{ matrix.target }}-${{ hashFiles('build.sbt', 'project/*.sbt', 'project/build.properties') }}
           restore-keys: sbt-${{ matrix.target }}-
+      # The VM action installs QEMU using the package index in the runner image. When that index is out of date, the
+      # action refreshes it, but gives up if any repository fails. Refresh it here and go on with what was fetched.
+      - run: sudo apt-get update -o Acquire::Retries=3 || true
       - uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           release: ${{ matrix.release }}
