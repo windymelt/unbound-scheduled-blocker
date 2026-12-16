@@ -1,3 +1,5 @@
+package blocker
+
 import java.nio.file.{Files, Path}
 import java.time.LocalDateTime
 import scala.scalanative.posix.stdlib.setenv

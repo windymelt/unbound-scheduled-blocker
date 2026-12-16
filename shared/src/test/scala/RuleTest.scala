@@ -1,3 +1,5 @@
+package blocker
+
 import java.time.LocalDateTime
 class RuleTest extends munit.FunSuite:
   // 2026-12-18 is a Friday

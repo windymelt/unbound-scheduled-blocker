@@ -1,3 +1,5 @@
+package blocker
+
 import java.time.temporal.ChronoUnit
 
 class ConfigTest extends munit.FunSuite:
