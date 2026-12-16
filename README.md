@@ -39,18 +39,16 @@ night   mon-fri  09:00-12:00  youtube.com
 
 ## ビルド
 
-Scala Native で実行ファイルを作ります。ビルドには [scala-cli](https://scala-cli.virtuslab.org/) と Clang が必要です。
+Scala Native で実行ファイルを作ります。ビルドには JDK 17 以降、sbt、Clang が必要です。
 できた実行ファイルの動作に Java は要りません。
 
 ```sh
-scala-cli package --power --native-mode release-fast . -o unbound-scheduled-blocker
+sbt nativeLinkReleaseFast
 ```
 
-Scala Native を使えない環境では、JVM 版(jar)も作れます。実行には Java 17 以降が必要です。
+実行ファイルは `target/scala-3.9.0/unbound-scheduled-blocker` にできます。
 
-```sh
-scala-cli package --power --platform jvm --assembly . -o unbound-scheduled-blocker.jar
-```
+FreeBSD では、Clang は OS に含まれています。sbt は `pkg install sbt` で入ります。
 
 ## 使い方
 
@@ -82,8 +80,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ## テスト
 
 ```sh
-scala-cli test --power --platform native .
-scala-cli test --power --platform jvm .
+sbt test
 ```
 
 ## ライセンス

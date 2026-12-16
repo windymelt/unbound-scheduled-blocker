@@ -1,8 +1,3 @@
-//> using scala 3.lts
-//> using platforms native jvm
-//> using nativeVersion 0.5.13
-//> using dep io.github.cquiroz::scala-java-time::2.11.0
-
 import java.nio.file.{Files, Path}
 import java.time.{DayOfWeek, LocalDateTime, LocalTime}
 import scala.jdk.CollectionConverters.*

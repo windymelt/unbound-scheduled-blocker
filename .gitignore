@@ -1,7 +1,5 @@
-.scala-build/
+target/
 .bsp/
 .metals/
 .bloop/
-*.jar
 /rules.conf
-/unbound-scheduled-blocker

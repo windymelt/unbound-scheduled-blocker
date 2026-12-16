@@ -1,4 +1,3 @@
-//> using test.dep org.scalameta::munit::1.3.6
 import java.time.LocalDateTime
 class RuleTest extends munit.FunSuite:
   // 2026-12-18 は金曜日
